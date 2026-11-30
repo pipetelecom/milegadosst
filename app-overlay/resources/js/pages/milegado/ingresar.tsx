@@ -23,7 +23,7 @@ export default function Ingresar({ sitioWeb }: { sitioWeb: string }) {
     return (
         <>
             <Head title="Ingresar · Mi legado" />
-            <div className="grid min-h-screen lg:grid-cols-2">
+            <div className="grid min-h-screen bg-white text-neutral-900 [color-scheme:light] lg:grid-cols-2">
                 {/* Panel de marca */}
                 <section className="relative hidden flex-col justify-between overflow-hidden bg-legado-verde p-12 text-white lg:flex">
                     <div aria-hidden className="absolute -right-24 -bottom-24 h-96 w-96 rounded-full bg-legado-amarillo/15" />
@@ -66,7 +66,7 @@ export default function Ingresar({ sitioWeb }: { sitioWeb: string }) {
                                         autoFocus
                                         value={data.numero_documento}
                                         onChange={(e) => setData('numero_documento', e.target.value.trim())}
-                                        className="w-full rounded-xl border border-neutral-300 py-2.5 pr-3 pl-10 text-sm outline-none focus:border-legado-verde focus:ring-2 focus:ring-legado-verde/20"
+                                        className="w-full rounded-xl border border-neutral-300 bg-white py-2.5 pr-3 pl-10 text-sm text-neutral-900 placeholder:text-neutral-400 outline-none focus:border-legado-verde focus:ring-2 focus:ring-legado-verde/20"
                                         placeholder="Cédula, CE o pasaporte"
                                         aria-invalid={!!errors.numero_documento}
                                         aria-describedby={errors.numero_documento ? 'error-documento' : undefined}
@@ -91,7 +91,7 @@ export default function Ingresar({ sitioWeb }: { sitioWeb: string }) {
                                         autoComplete="current-password"
                                         value={data.password}
                                         onChange={(e) => setData('password', e.target.value)}
-                                        className="w-full rounded-xl border border-neutral-300 py-2.5 pr-10 pl-10 text-sm outline-none focus:border-legado-verde focus:ring-2 focus:ring-legado-verde/20"
+                                        className="w-full rounded-xl border border-neutral-300 bg-white py-2.5 pr-10 pl-10 text-sm text-neutral-900 placeholder:text-neutral-400 outline-none focus:border-legado-verde focus:ring-2 focus:ring-legado-verde/20"
                                         aria-invalid={!!errors.password}
                                     />
                                     <button

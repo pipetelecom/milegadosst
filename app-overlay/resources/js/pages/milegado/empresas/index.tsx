@@ -52,7 +52,7 @@ export default function EmpresasIndex({ empresas, busqueda }: { empresas: Pagina
                     value={q}
                     onChange={(e) => setQ(e.target.value)}
                     placeholder="Buscar por razón social o NIT"
-                    className="w-full rounded-xl border border-neutral-300 py-2.5 pr-3 pl-9 text-sm outline-none focus:border-legado-verde focus:ring-2 focus:ring-legado-verde/20"
+                    className="w-full rounded-xl border border-neutral-300 bg-white py-2.5 pr-3 pl-9 text-sm text-neutral-900 placeholder:text-neutral-400 outline-none focus:border-legado-verde focus:ring-2 focus:ring-legado-verde/20"
                     aria-label="Buscar empresas"
                 />
             </form>

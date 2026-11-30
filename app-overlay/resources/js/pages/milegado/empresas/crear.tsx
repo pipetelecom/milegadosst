@@ -17,7 +17,7 @@ function Campo({ etiqueta, error, children, ayuda }: { etiqueta: string; error?:
 }
 
 const entrada =
-    'w-full rounded-xl border border-neutral-300 px-3 py-2.5 text-sm outline-none focus:border-legado-verde focus:ring-2 focus:ring-legado-verde/20';
+    'w-full rounded-xl border border-neutral-300 bg-white px-3 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-400 outline-none focus:border-legado-verde focus:ring-2 focus:ring-legado-verde/20';
 
 function grupo(riesgo: number, trabajadores: number) {
     if (riesgo <= 3 && trabajadores <= 10) return 7;

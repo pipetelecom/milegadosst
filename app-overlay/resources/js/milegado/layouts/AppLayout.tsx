@@ -152,7 +152,7 @@ export default function AppLayout({ titulo, children }: { titulo: string; childr
     return (
         <>
             <Head title={`${titulo} · Mi legado`} />
-            <div className="min-h-screen bg-legado-fondo text-neutral-900">
+            <div className="min-h-screen bg-legado-fondo text-neutral-900 [color-scheme:light]">
                 {/* Barra superior */}
                 <header className="fixed inset-x-0 top-0 z-30 flex h-16 items-center gap-3 border-b border-neutral-200 bg-white px-4">
                     <button
