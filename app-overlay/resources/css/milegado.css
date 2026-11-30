@@ -1,0 +1,14 @@
+/*
+ * Colores de Mi legado (aproximados del brochure; ajustar con los valores
+ * exactos del logo). Tailwind 4 los expone como clases: bg-legado-verde,
+ * text-legado-amarillo, border-legado-verde-claro, etc.
+ */
+@theme {
+    --color-legado-verde: #1e5631;
+    --color-legado-verde-oscuro: #143d22;
+    --color-legado-verde-claro: #e8f1eb;
+    --color-legado-amarillo: #f5c518;
+    --color-legado-amarillo-claro: #fdf6d8;
+    --color-legado-fondo: #f5f6f4;
+    --font-titulo: 'Georgia', 'Times New Roman', serif;
+}
