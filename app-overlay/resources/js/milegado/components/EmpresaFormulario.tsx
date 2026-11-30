@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react';
+import ActividadesCiiu, { type ActividadEmpresa } from './ActividadesCiiu';
 import Campo, { entrada, Seccion } from './Campo';
 
 export type DatosEmpresa = {
     nit: string;
     razon_social: string;
     nombre_comercial: string;
-    actividad_economica: string;
-    actividad_descripcion: string;
+    actividades: ActividadEmpresa[];
     clase_riesgo: number;
     numero_trabajadores: number;
     arl: string;
@@ -22,8 +22,7 @@ export const empresaVacia: DatosEmpresa = {
     nit: '',
     razon_social: '',
     nombre_comercial: '',
-    actividad_economica: '',
-    actividad_descripcion: '',
+    actividades: [],
     clase_riesgo: 1,
     numero_trabajadores: 0,
     arl: '',
@@ -43,7 +42,7 @@ export function grupoEstandares(riesgo: number, trabajadores: number) {
 
 type Props = {
     data: DatosEmpresa;
-    setData: (campo: keyof DatosEmpresa, valor: string | number) => void;
+    setData: (campo: keyof DatosEmpresa, valor: DatosEmpresa[keyof DatosEmpresa]) => void;
     errors: Partial<Record<string, string>>;
     /** Grupo de estándares guardado, para avisar si el cambio lo modifica. */
     grupoActual?: number;
@@ -52,7 +51,7 @@ type Props = {
 
 /** Campos de la empresa: se usan al crearla y al editarla. */
 export default function EmpresaFormulario({ data, setData, errors, grupoActual, extra }: Props) {
-    const texto = (campo: keyof DatosEmpresa) => ({
+    const texto = (campo: Exclude<keyof DatosEmpresa, 'actividades'>) => ({
         className: entrada,
         value: String(data[campo] ?? ''),
         onChange: (e: { target: { value: string } }) => setData(campo, e.target.value),
@@ -76,16 +75,9 @@ export default function EmpresaFormulario({ data, setData, errors, grupoActual, 
                     <Campo etiqueta="Representante legal" error={errors.representante_legal}>
                         <input {...texto('representante_legal')} />
                     </Campo>
-                    <Campo
-                        etiqueta="Actividades económicas (CIIU)"
-                        error={errors.actividad_economica}
-                        ayuda="Códigos de 4 dígitos separados por coma. El primero es la actividad principal."
-                    >
-                        <input {...texto('actividad_economica')} placeholder="3110, 3120" />
-                    </Campo>
-                    <Campo etiqueta="Descripción de la actividad" error={errors.actividad_descripcion}>
-                        <input {...texto('actividad_descripcion')} />
-                    </Campo>
+                    <div className="sm:col-span-2">
+                        <ActividadesCiiu value={data.actividades} onChange={(lista) => setData('actividades', lista)} errors={errors} />
+                    </div>
                 </div>
             </Seccion>
 

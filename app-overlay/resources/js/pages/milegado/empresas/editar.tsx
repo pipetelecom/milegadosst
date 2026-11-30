@@ -5,15 +5,18 @@ import { botonPrincipal, Seccion } from '../../../milegado/components/Campo';
 import EmpresaFormulario, { type DatosEmpresa, grupoEstandares } from '../../../milegado/components/EmpresaFormulario';
 import AppLayout from '../../../milegado/layouts/AppLayout';
 
-type EmpresaGuardada = { [K in keyof DatosEmpresa]: DatosEmpresa[K] | null } & { id: number; activa: boolean };
+type EmpresaGuardada = { [K in Exclude<keyof DatosEmpresa, 'actividades'>]: DatosEmpresa[K] | null } & {
+    id: number;
+    activa: boolean;
+    actividades: DatosEmpresa['actividades'];
+};
 
 export default function EmpresaEditar({ empresa }: { empresa: EmpresaGuardada }) {
     const { data, setData, put, processing, errors, isDirty } = useForm({
         nit: empresa.nit ?? '',
         razon_social: empresa.razon_social ?? '',
         nombre_comercial: empresa.nombre_comercial ?? '',
-        actividad_economica: empresa.actividad_economica ?? '',
-        actividad_descripcion: empresa.actividad_descripcion ?? '',
+        actividades: empresa.actividades ?? [],
         clase_riesgo: empresa.clase_riesgo ?? 1,
         numero_trabajadores: empresa.numero_trabajadores ?? 0,
         arl: empresa.arl ?? '',

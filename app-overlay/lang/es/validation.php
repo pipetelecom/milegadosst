@@ -131,6 +131,15 @@ return [
 
     'custom' => [],
 
+    // Valores especiales que Laravel muestra tal cual (p. ej. before:today).
+    'values' => [
+        'fecha_nacimiento' => ['today' => 'hoy', 'tomorrow' => 'mañana'],
+        'fecha_ingreso' => ['today' => 'hoy', 'tomorrow' => 'mañana'],
+        'fecha_retiro' => ['today' => 'hoy', 'tomorrow' => 'mañana'],
+        'fecha_evento' => ['today' => 'hoy', 'tomorrow' => 'mañana'],
+        'fecha' => ['today' => 'hoy', 'tomorrow' => 'mañana'],
+    ],
+
     'attributes' => [
         'nit' => 'NIT',
         'razon_social' => 'razón social',

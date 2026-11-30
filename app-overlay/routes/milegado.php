@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Milegado\CiiuController;
 use App\Http\Controllers\Milegado\ColaboradorController;
 use App\Http\Controllers\Milegado\CuentaController;
 use App\Http\Controllers\Milegado\EmpresaController;
@@ -43,6 +44,7 @@ Route::middleware(MilegadoContexto::class)->name('milegado.')->group(function ()
         // Panel general: Administrador y Gestor
         Route::middleware(SoloTipo::class.':administrador,gestor')->group(function () {
             Route::get('/panel', [PanelController::class, 'index'])->name('panel');
+            Route::get('/ciiu', [CiiuController::class, 'buscar'])->name('ciiu.buscar');
 
             Route::get('/empresas', [EmpresaController::class, 'index'])->name('empresas.index');
             Route::get('/empresas/crear', [EmpresaController::class, 'crear'])->name('empresas.crear');

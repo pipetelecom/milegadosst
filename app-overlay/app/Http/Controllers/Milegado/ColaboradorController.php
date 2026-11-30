@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Milegado;
 
 use App\Http\Controllers\Controller;
 use App\Models\Empresa;
+use App\Models\CiiuActividad;
 use App\Models\Trabajador;
 use App\Models\Usuario;
 use Illuminate\Http\RedirectResponse;
@@ -34,11 +35,15 @@ class ColaboradorController extends Controller
             ->when($empresaId, fn ($q) => $q->where('empresa_id', $empresaId))
             ->when($estado === 'activos', fn ($q) => $q->where('activo', true))
             ->when($estado === 'retirados', fn ($q) => $q->where('activo', false))
-            ->when($busqueda !== '', fn ($q) => $q->where(fn ($w) => $w
-                ->where('nombres', 'ilike', "%{$busqueda}%")
-                ->orWhere('apellidos', 'ilike', "%{$busqueda}%")
-                ->orWhere('numero_documento', 'ilike', "%{$busqueda}%")
-                ->orWhere('cargo', 'ilike', "%{$busqueda}%")))
+            ->when($busqueda !== '', function ($q) use ($busqueda) {
+                // Cada palabra debe aparecer en nombre, apellidos, documento, cargo o área,
+                // sin importar mayúsculas ni tildes ("laura gomez" encuentra "Laura Gómez").
+                $texto = "translate(lower(nombres || ' ' || apellidos || ' ' || numero_documento || ' ' || coalesce(cargo, '') || ' ' || coalesce(area, '')), 'áéíóúüñ', 'aeiouun')";
+                foreach (preg_split('/\s+/u', CiiuActividad::normalizar($busqueda)) as $palabra) {
+                    $palabra = addcslashes($palabra, '%_\\');
+                    $q->whereRaw("{$texto} like ?", ["%{$palabra}%"]);
+                }
+            })
             ->orderBy('apellidos')->orderBy('nombres')
             ->paginate(25)
             ->withQueryString()

@@ -94,7 +94,6 @@ class EmpresaController extends Controller
     public function guardar(Request $request): RedirectResponse
     {
         Gate::authorize('gestionar-empresas');
-        $this->normalizarCiiu($request);
 
         $datos = $request->validate($this->reglas() + [
             'modulos' => ['array'],
@@ -102,7 +101,8 @@ class EmpresaController extends Controller
         ], $this->mensajes(), $this->nombres());
 
         $empresa = DB::transaction(function () use ($datos, $request) {
-            $empresa = Empresa::create(collect($datos)->except('modulos')->all());
+            $empresa = Empresa::create(collect($datos)->except(['modulos', 'actividades'])->all());
+            $this->guardarActividades($empresa, $datos['actividades'] ?? []);
 
             // Procedimientos siempre habilitado, más los módulos elegidos.
             $procedimientos = Modulo::where('codigo', Modulo::PROCEDIMIENTOS)->value('id');
@@ -131,14 +131,16 @@ class EmpresaController extends Controller
     public function actualizar(Request $request, Empresa $empresa): RedirectResponse
     {
         Gate::authorize('gestionar-empresas');
-        $this->normalizarCiiu($request);
 
         $datos = $request->validate($this->reglas($empresa) + [
             'activa' => ['boolean'],
         ], $this->mensajes(), $this->nombres());
 
         $grupoAntes = $empresa->grupoEstandares();
-        $empresa->update($datos);
+        DB::transaction(function () use ($empresa, $datos) {
+            $empresa->update(collect($datos)->except('actividades')->all());
+            $this->guardarActividades($empresa, $datos['actividades'] ?? []);
+        });
         $grupoDespues = $empresa->grupoEstandares();
 
         $mensaje = 'Datos de la empresa actualizados.';
@@ -185,8 +187,11 @@ class EmpresaController extends Controller
             'nit' => $e->nit,
             'razon_social' => $e->razon_social,
             'nombre_comercial' => $e->nombre_comercial,
-            'actividad_economica' => $e->actividad_economica,
-            'actividad_descripcion' => $e->actividad_descripcion,
+            'actividades' => $e->actividades->map(fn ($a) => [
+                'codigo' => $a->codigo,
+                'descripcion' => $a->descripcion,
+                'principal' => (bool) $a->pivot->principal,
+            ])->values(),
             'clase_riesgo' => $e->clase_riesgo,
             'numero_trabajadores' => $e->numero_trabajadores,
             'arl' => $e->arl,
@@ -206,8 +211,9 @@ class EmpresaController extends Controller
             'nit' => ['required', 'string', 'max:20', Rule::unique('empresas', 'nit')->ignore($empresa?->id)],
             'razon_social' => ['required', 'string', 'max:200'],
             'nombre_comercial' => ['nullable', 'string', 'max:200'],
-            'actividad_economica' => ['nullable', 'string', 'max:100', 'regex:/^\d{4}(, \d{4})*$/'],
-            'actividad_descripcion' => ['nullable', 'string', 'max:300'],
+            'actividades' => ['array', 'max:15'],
+            'actividades.*.codigo' => ['required', 'distinct', 'exists:ciiu_actividades,codigo'],
+            'actividades.*.principal' => ['boolean'],
             'clase_riesgo' => ['required', 'integer', 'between:1,5'],
             'numero_trabajadores' => ['required', 'integer', 'min:0'],
             'arl' => ['nullable', 'string', 'max:100'],
@@ -221,26 +227,38 @@ class EmpresaController extends Controller
     }
 
     /**
-     * Acepta los códigos CIIU separados por coma, punto y coma o espacios
-     * ("3110,3120", "3110 ; 3120") y los deja como "3110, 3120".
+     * Guarda las actividades CIIU de la empresa. Si ninguna viene marcada
+     * como principal, la primera lo es. También deja un resumen de los
+     * códigos en empresas.actividad_economica ("3110, 3120").
+     *
+     * @param  list<array{codigo: string, principal?: bool}>  $actividades
      */
-    private function normalizarCiiu(Request $request): void
+    private function guardarActividades(Empresa $empresa, array $actividades): void
     {
-        $texto = trim((string) $request->input('actividad_economica', ''));
+        $lista = collect($actividades)->values();
+        $principal = $lista->search(fn ($a) => ! empty($a['principal']));
+        $principal = $principal === false ? 0 : $principal;
 
-        if ($texto === '') {
-            return;
-        }
+        // Se borran y se vuelven a crear: así nunca hay dos principales a la vez.
+        $empresa->actividades()->detach();
+        $empresa->actividades()->attach(
+            $lista->mapWithKeys(fn ($a, $i) => [$a['codigo'] => ['principal' => $i === $principal, 'orden' => $i]])->all()
+        );
 
-        $codigos = collect(preg_split('/[\s,;]+/', $texto))->filter()->unique()->values();
-        $request->merge(['actividad_economica' => $codigos->implode(', ')]);
+        $empresa->forceFill([
+            'actividad_economica' => $lista->isEmpty()
+                ? null
+                : $lista->sortBy(fn ($a, $i) => $i === $principal ? -1 : $i)->pluck('codigo')->implode(', '),
+        ])->saveQuietly();
     }
 
     /** @return array<string, string> */
     private function mensajes(): array
     {
         return [
-            'actividad_economica.regex' => 'Escriba códigos CIIU de 4 dígitos separados por coma, por ejemplo: 3110, 3120.',
+            'actividades.*.codigo.exists' => 'El código :input no está en el catálogo CIIU.',
+            'actividades.*.codigo.distinct' => 'Hay una actividad repetida.',
+            'actividades.max' => 'Puede registrar hasta 15 actividades.',
             'nit.unique' => 'Ya existe una empresa con ese NIT.',
         ];
     }
@@ -253,7 +271,8 @@ class EmpresaController extends Controller
             'razon_social' => 'razón social',
             'clase_riesgo' => 'clase de riesgo',
             'numero_trabajadores' => 'número de trabajadores',
-            'actividad_economica' => 'actividad económica',
+            'actividades' => 'actividades económicas',
+            'actividades.*.codigo' => 'actividad económica',
         ];
     }
 }

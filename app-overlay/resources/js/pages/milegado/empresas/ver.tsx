@@ -11,8 +11,7 @@ type Empresa = {
     nit: string;
     razon_social: string;
     nombre_comercial: string | null;
-    actividad_economica: string | null;
-    actividad_descripcion: string | null;
+    actividades: { codigo: string; descripcion: string; principal: boolean }[];
     clase_riesgo: number;
     numero_trabajadores: number;
     arl: string | null;
@@ -304,11 +303,26 @@ export default function EmpresaVer({ empresa, modulos, usuarios, colaboradores }
                         <Dato etiqueta="Clase de riesgo" valor={`Clase ${ROMANOS[empresa.clase_riesgo]}`} />
                         <Dato etiqueta="Trabajadores" valor={empresa.numero_trabajadores} />
                         <Dato etiqueta="ARL" valor={empresa.arl} />
-                        <Dato etiqueta="Actividades (CIIU)" valor={[empresa.actividad_economica, empresa.actividad_descripcion].filter(Boolean).join(' · ')} />
                         <Dato etiqueta="Ubicación" valor={[empresa.ciudad, empresa.departamento].filter(Boolean).join(', ')} />
                         <Dato etiqueta="Dirección" valor={empresa.direccion} />
                         <Dato etiqueta="Teléfono" valor={empresa.telefono} />
                         <Dato etiqueta="Correo" valor={empresa.correo} />
+                        <div className="sm:col-span-2">
+                            <dt className="text-xs font-medium tracking-wide text-neutral-500 uppercase">Actividades económicas (CIIU)</dt>
+                            {empresa.actividades.length === 0 ? (
+                                <dd className="mt-1 text-sm text-neutral-400">—</dd>
+                            ) : (
+                                <dd className="mt-1 space-y-1">
+                                    {empresa.actividades.map((a) => (
+                                        <div key={a.codigo} className="flex items-start gap-2 text-sm text-neutral-900">
+                                            <span className="font-mono font-semibold text-legado-verde">{a.codigo}</span>
+                                            <span className="flex-1">{a.descripcion}</span>
+                                            {a.principal && <Insignia color="verde">Principal</Insignia>}
+                                        </div>
+                                    ))}
+                                </dd>
+                            )}
+                        </div>
                     </dl>
                 </Tarjeta>
 

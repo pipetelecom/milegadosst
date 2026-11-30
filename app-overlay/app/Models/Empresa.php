@@ -55,6 +55,15 @@ class Empresa extends Model
             ->withTimestamps();
     }
 
+    /** Actividades económicas CIIU; la principal va primero. */
+    public function actividades(): BelongsToMany
+    {
+        return $this->belongsToMany(CiiuActividad::class, 'empresa_actividades', 'empresa_id', 'codigo')
+            ->withPivot(['principal', 'orden'])
+            ->orderByPivot('principal', 'desc')
+            ->orderByPivot('orden');
+    }
+
     public function eventos(): HasMany
     {
         return $this->hasMany(Evento::class);

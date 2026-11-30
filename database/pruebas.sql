@@ -209,3 +209,14 @@ SELECT pg_temp.comprobar((SELECT alertas_abiertas = 2 AND eventos_abiertos = 4 A
 INSERT INTO firmas (empresa_id, firmable_type, firmable_id, usuario_id, metodo, hash_contenido, ip)
 VALUES (1, 'documento_version', 1, 1, 'clic', repeat('b', 64), '10.0.0.5');
 SELECT pg_temp.debe_fallar($$DELETE FROM firmas WHERE id = 1$$, 'Una firma no se puede borrar');
+
+-- Catálogo CIIU y actividades por empresa (database/ciiu.sql)
+SELECT pg_temp.comprobar((SELECT count(*) = 502 AND count(DISTINCT division) = 88 FROM ciiu_actividades),
+                         'Catálogo CIIU: 502 clases en 88 divisiones');
+SELECT pg_temp.comprobar((SELECT codigo = '3120' FROM ciiu_actividades WHERE busqueda LIKE '%colchon%'),
+                         'La búsqueda sin tildes encuentra "colchones" → 3120');
+INSERT INTO empresa_actividades (empresa_id, codigo, principal, orden) VALUES (1, '3110', true, 0), (1, '3120', false, 1);
+SELECT pg_temp.debe_fallar($$INSERT INTO empresa_actividades (empresa_id, codigo, principal, orden) VALUES (1, '4631', true, 2)$$,
+                           'Una empresa no puede tener dos actividades principales');
+SELECT pg_temp.debe_fallar($$INSERT INTO empresa_actividades (empresa_id, codigo, principal, orden) VALUES (1, '9999', false, 3)$$,
+                           'No se acepta un código que no está en el catálogo');
