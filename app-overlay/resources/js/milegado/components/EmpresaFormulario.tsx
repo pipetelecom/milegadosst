@@ -76,8 +76,12 @@ export default function EmpresaFormulario({ data, setData, errors, grupoActual, 
                     <Campo etiqueta="Representante legal" error={errors.representante_legal}>
                         <input {...texto('representante_legal')} />
                     </Campo>
-                    <Campo etiqueta="Actividad económica (CIIU)" error={errors.actividad_economica}>
-                        <input {...texto('actividad_economica')} />
+                    <Campo
+                        etiqueta="Actividades económicas (CIIU)"
+                        error={errors.actividad_economica}
+                        ayuda="Códigos de 4 dígitos separados por coma. El primero es la actividad principal."
+                    >
+                        <input {...texto('actividad_economica')} placeholder="3110, 3120" />
                     </Campo>
                     <Campo etiqueta="Descripción de la actividad" error={errors.actividad_descripcion}>
                         <input {...texto('actividad_descripcion')} />

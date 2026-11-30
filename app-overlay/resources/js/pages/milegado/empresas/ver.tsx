@@ -304,7 +304,7 @@ export default function EmpresaVer({ empresa, modulos, usuarios, colaboradores }
                         <Dato etiqueta="Clase de riesgo" valor={`Clase ${ROMANOS[empresa.clase_riesgo]}`} />
                         <Dato etiqueta="Trabajadores" valor={empresa.numero_trabajadores} />
                         <Dato etiqueta="ARL" valor={empresa.arl} />
-                        <Dato etiqueta="Actividad (CIIU)" valor={[empresa.actividad_economica, empresa.actividad_descripcion].filter(Boolean).join(' · ')} />
+                        <Dato etiqueta="Actividades (CIIU)" valor={[empresa.actividad_economica, empresa.actividad_descripcion].filter(Boolean).join(' · ')} />
                         <Dato etiqueta="Ubicación" valor={[empresa.ciudad, empresa.departamento].filter(Boolean).join(', ')} />
                         <Dato etiqueta="Dirección" valor={empresa.direccion} />
                         <Dato etiqueta="Teléfono" valor={empresa.telefono} />

@@ -69,7 +69,7 @@ CREATE TABLE empresas (
     nit                     varchar(20)  NOT NULL UNIQUE,
     razon_social            varchar(200) NOT NULL,
     nombre_comercial        varchar(200),
-    actividad_economica     varchar(10),                       -- código CIIU
+    actividad_economica     varchar(100),                      -- códigos CIIU separados por coma; el primero es la principal
     actividad_descripcion   varchar(300),
     clase_riesgo            smallint NOT NULL CHECK (clase_riesgo BETWEEN 1 AND 5),
     numero_trabajadores     integer  NOT NULL DEFAULT 0 CHECK (numero_trabajadores >= 0),
@@ -797,7 +797,7 @@ CREATE TABLE inducciones (
     empresa_id              bigint REFERENCES empresas(id) ON DELETE RESTRICT,
     plantilla_id            bigint REFERENCES inducciones(id),
     titulo                  varchar(200) NOT NULL,
-    actividad_economica     varchar(10),
+    actividad_economica     varchar(100),
     contenido               jsonb NOT NULL DEFAULT '[]'::jsonb,   -- secciones: [{titulo, texto, video_url, archivo_id}]
     recomendaciones         text,
     nota_minima             numeric(3,1) NOT NULL DEFAULT 3.0 CHECK (nota_minima BETWEEN 0 AND 5),

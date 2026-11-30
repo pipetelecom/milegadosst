@@ -94,11 +94,12 @@ class EmpresaController extends Controller
     public function guardar(Request $request): RedirectResponse
     {
         Gate::authorize('gestionar-empresas');
+        $this->normalizarCiiu($request);
 
         $datos = $request->validate($this->reglas() + [
             'modulos' => ['array'],
             'modulos.*' => ['integer', 'exists:modulos,id'],
-        ], [], $this->nombres());
+        ], $this->mensajes(), $this->nombres());
 
         $empresa = DB::transaction(function () use ($datos, $request) {
             $empresa = Empresa::create(collect($datos)->except('modulos')->all());
@@ -130,10 +131,11 @@ class EmpresaController extends Controller
     public function actualizar(Request $request, Empresa $empresa): RedirectResponse
     {
         Gate::authorize('gestionar-empresas');
+        $this->normalizarCiiu($request);
 
         $datos = $request->validate($this->reglas($empresa) + [
             'activa' => ['boolean'],
-        ], [], $this->nombres());
+        ], $this->mensajes(), $this->nombres());
 
         $grupoAntes = $empresa->grupoEstandares();
         $empresa->update($datos);
@@ -204,7 +206,7 @@ class EmpresaController extends Controller
             'nit' => ['required', 'string', 'max:20', Rule::unique('empresas', 'nit')->ignore($empresa?->id)],
             'razon_social' => ['required', 'string', 'max:200'],
             'nombre_comercial' => ['nullable', 'string', 'max:200'],
-            'actividad_economica' => ['nullable', 'string', 'max:10'],
+            'actividad_economica' => ['nullable', 'string', 'max:100', 'regex:/^\d{4}(, \d{4})*$/'],
             'actividad_descripcion' => ['nullable', 'string', 'max:300'],
             'clase_riesgo' => ['required', 'integer', 'between:1,5'],
             'numero_trabajadores' => ['required', 'integer', 'min:0'],
@@ -215,6 +217,31 @@ class EmpresaController extends Controller
             'telefono' => ['nullable', 'string', 'max:30'],
             'correo' => ['nullable', 'email', 'max:150'],
             'representante_legal' => ['nullable', 'string', 'max:150'],
+        ];
+    }
+
+    /**
+     * Acepta los códigos CIIU separados por coma, punto y coma o espacios
+     * ("3110,3120", "3110 ; 3120") y los deja como "3110, 3120".
+     */
+    private function normalizarCiiu(Request $request): void
+    {
+        $texto = trim((string) $request->input('actividad_economica', ''));
+
+        if ($texto === '') {
+            return;
+        }
+
+        $codigos = collect(preg_split('/[\s,;]+/', $texto))->filter()->unique()->values();
+        $request->merge(['actividad_economica' => $codigos->implode(', ')]);
+    }
+
+    /** @return array<string, string> */
+    private function mensajes(): array
+    {
+        return [
+            'actividad_economica.regex' => 'Escriba códigos CIIU de 4 dígitos separados por coma, por ejemplo: 3110, 3120.',
+            'nit.unique' => 'Ya existe una empresa con ese NIT.',
         ];
     }
 
