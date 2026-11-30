@@ -35,6 +35,8 @@ class MilegadoContexto
                 'empresa' => $usuario->empresa?->only(['id', 'razon_social']),
                 'puedeBorrar' => $usuario->can('borrar'),
                 'puedeGestionarEmpresas' => $usuario->can('gestionar-empresas'),
+                // Módulos que ve la empresa del usuario (el equipo de Mi legado ve todos: null).
+                'modulos' => $usuario->esEquipoMilegado() ? null : $this->modulosDe($usuario),
             ] : null,
             'alertasAbiertas' => $usuario instanceof Usuario ? Alerta::abiertas()->count() : 0,
             'flash' => [
@@ -45,5 +47,20 @@ class MilegadoContexto
         ]);
 
         return $next($request);
+    }
+
+    /** @return list<string> */
+    private function modulosDe(Usuario $usuario): array
+    {
+        if (! $usuario->empresa_id) {
+            return [];
+        }
+
+        return DB::table('empresa_modulos')
+            ->join('modulos', 'modulos.id', '=', 'empresa_modulos.modulo_id')
+            ->where('empresa_modulos.empresa_id', $usuario->empresa_id)
+            ->where('empresa_modulos.habilitado', true)
+            ->pluck('modulos.codigo')
+            ->all();
     }
 }

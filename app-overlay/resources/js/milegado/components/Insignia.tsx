@@ -11,7 +11,7 @@ export type ColorInsignia = keyof typeof estilos;
 
 export default function Insignia({ color = 'gris', children }: { color?: ColorInsignia; children: ReactNode }) {
     return (
-        <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${estilos[color]}`}>
+        <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${estilos[color]}`}>
             {children}
         </span>
     );

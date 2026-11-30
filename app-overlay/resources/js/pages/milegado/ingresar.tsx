@@ -22,7 +22,7 @@ export default function Ingresar({ sitioWeb }: { sitioWeb: string }) {
 
     return (
         <>
-            <Head title="Ingresar · Mi legado" />
+            <Head title="Ingresar" />
             <div className="grid min-h-screen bg-white text-neutral-900 [color-scheme:light] lg:grid-cols-2">
                 {/* Panel de marca */}
                 <section className="relative hidden flex-col justify-between overflow-hidden bg-legado-verde p-12 text-white lg:flex">

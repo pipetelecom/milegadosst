@@ -9,6 +9,8 @@ export type UsuarioActual = {
     empresa: { id: number; razon_social: string } | null;
     puedeBorrar: boolean;
     puedeGestionarEmpresas: boolean;
+    /** Códigos de módulos habilitados para la empresa; null = equipo de Mi legado (ve todos). */
+    modulos: string[] | null;
 };
 
 export type Compartido = {

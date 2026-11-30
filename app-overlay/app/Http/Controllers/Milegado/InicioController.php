@@ -26,7 +26,11 @@ class InicioController extends Controller
 
         return Inertia::render('milegado/bienvenida', [
             'saludo' => $this->saludo(),
-            'destino' => $usuario->esEquipoMilegado() ? route('milegado.panel') : null,
+            'destino' => match (true) {
+                $usuario->esEquipoMilegado() => ['url' => route('milegado.panel'), 'texto' => 'Ir al panel principal'],
+                $usuario->tipo === Usuario::EMPRESA => ['url' => route('milegado.colaboradores.index'), 'texto' => 'Ver colaboradores'],
+                default => null,
+            },
         ]);
     }
 

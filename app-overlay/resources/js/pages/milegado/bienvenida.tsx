@@ -4,7 +4,7 @@ import Logo from '../../milegado/components/Logo';
 import AppLayout from '../../milegado/layouts/AppLayout';
 import type { Compartido } from '../../milegado/types';
 
-export default function Bienvenida({ saludo, destino }: { saludo: string; destino: string | null }) {
+export default function Bienvenida({ saludo, destino }: { saludo: string; destino: { url: string; texto: string } | null }) {
     const { milegado } = usePage<Compartido>().props;
     const nombre = milegado.usuario?.nombres.split(' ')[0] ?? '';
 
@@ -29,10 +29,10 @@ export default function Bienvenida({ saludo, destino }: { saludo: string; destin
                 </p>
                 {destino && (
                     <Link
-                        href={destino}
+                        href={destino.url}
                         className="relative mt-8 inline-flex items-center gap-2 rounded-xl bg-legado-verde px-5 py-2.5 text-sm font-semibold text-white hover:bg-legado-verde-oscuro"
                     >
-                        Ir al panel principal <ArrowRight className="h-4 w-4" />
+                        {destino.texto} <ArrowRight className="h-4 w-4" />
                     </Link>
                 )}
             </div>

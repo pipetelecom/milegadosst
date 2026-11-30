@@ -7,11 +7,13 @@ import {
     FileText,
     GraduationCap,
     House,
+    KeyRound,
     LayoutDashboard,
     ListChecks,
     LogOut,
     Menu,
     TriangleAlert,
+    Users,
     X,
 } from 'lucide-react';
 import { type ComponentType, type ReactNode, useEffect, useState } from 'react';
@@ -23,12 +25,15 @@ type ItemMenu = {
     href: string;
     icono: ComponentType<{ className?: string }>;
     tipos?: TipoUsuario[];
+    /** Se muestra a la empresa solo si tiene habilitado alguno de estos módulos. */
+    modulos?: string[];
     proximamente?: boolean;
 };
 
 type GrupoMenu = { titulo: string; items: ItemMenu[] };
 
 const EQUIPO: TipoUsuario[] = ['administrador', 'gestor'];
+const GESTIONAN_COLABORADORES: TipoUsuario[] = ['administrador', 'gestor', 'empresa'];
 
 const MENU: GrupoMenu[] = [
     {
@@ -40,16 +45,19 @@ const MENU: GrupoMenu[] = [
     },
     {
         titulo: 'Gestión',
-        items: [{ titulo: 'Empresas', href: '/empresas', icono: Building2, tipos: EQUIPO }],
+        items: [
+            { titulo: 'Empresas', href: '/empresas', icono: Building2, tipos: EQUIPO },
+            { titulo: 'Colaboradores', href: '/colaboradores', icono: Users, tipos: GESTIONAN_COLABORADORES },
+        ],
     },
     {
         titulo: 'SG-SST',
         items: [
-            { titulo: 'Estándares mínimos', href: '#', icono: ClipboardCheck, proximamente: true },
-            { titulo: 'Documentos', href: '#', icono: FileText, proximamente: true },
-            { titulo: 'Plan de trabajo', href: '#', icono: ListChecks, proximamente: true },
-            { titulo: 'Accidentes', href: '#', icono: TriangleAlert, proximamente: true },
-            { titulo: 'Capacitaciones', href: '#', icono: GraduationCap, proximamente: true },
+            { titulo: 'Estándares mínimos', href: '#', icono: ClipboardCheck, modulos: ['diagnostico'], proximamente: true },
+            { titulo: 'Documentos', href: '#', icono: FileText, modulos: ['diseno', 'procedimientos', 'otros'], proximamente: true },
+            { titulo: 'Plan de trabajo', href: '#', icono: ListChecks, modulos: ['implementacion', 'seguimiento'], proximamente: true },
+            { titulo: 'Accidentes', href: '#', icono: TriangleAlert, modulos: ['accidentes'], proximamente: true },
+            { titulo: 'Capacitaciones', href: '#', icono: GraduationCap, modulos: ['capacitaciones'], proximamente: true },
         ],
     },
 ];
@@ -89,7 +97,13 @@ export default function AppLayout({ titulo, children }: { titulo: string; childr
 
     const visibles = MENU.map((g) => ({
         ...g,
-        items: g.items.filter((i) => !i.tipos || (usuario && i.tipos.includes(usuario.tipo))),
+        items: g.items.filter((i) => {
+            if (!usuario) return false;
+            if (i.tipos && !i.tipos.includes(usuario.tipo)) return false;
+            // El equipo de Mi legado ve todos los módulos; la empresa, solo los habilitados.
+            if (i.modulos && usuario.modulos !== null) return i.modulos.some((m) => usuario.modulos?.includes(m));
+            return true;
+        }),
     })).filter((g) => g.items.length > 0);
 
     const iniciales = usuario
@@ -151,7 +165,7 @@ export default function AppLayout({ titulo, children }: { titulo: string; childr
 
     return (
         <>
-            <Head title={`${titulo} · Mi legado`} />
+            <Head title={titulo} />
             <div className="min-h-screen bg-legado-fondo text-neutral-900 [color-scheme:light]">
                 {/* Barra superior */}
                 <header className="fixed inset-x-0 top-0 z-30 flex h-16 items-center gap-3 border-b border-neutral-200 bg-white px-4">
@@ -201,7 +215,14 @@ export default function AppLayout({ titulo, children }: { titulo: string; childr
                                 <ChevronDown className="h-4 w-4 text-neutral-500" />
                             </button>
                             {menuUsuario && (
-                                <div className="absolute right-0 mt-2 w-48 rounded-xl border border-neutral-200 bg-white p-1 shadow-lg">
+                                <div className="absolute right-0 mt-2 w-56 rounded-xl border border-neutral-200 bg-white p-1 shadow-lg">
+                                    <Link
+                                        href="/mi-cuenta/contrasena"
+                                        className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-neutral-700 hover:bg-neutral-100"
+                                        onClick={() => setMenuUsuario(false)}
+                                    >
+                                        <KeyRound className="h-4 w-4" /> Cambiar contraseña
+                                    </Link>
                                     <Link
                                         href="/salir"
                                         method="post"

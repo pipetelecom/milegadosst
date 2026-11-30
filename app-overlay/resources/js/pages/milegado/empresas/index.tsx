@@ -14,7 +14,6 @@ type Fila = {
     numeroTrabajadores: number;
     grupoEstandares: number;
     activa: boolean;
-    usuarios: number;
 };
 
 const ROMANOS = ['', 'I', 'II', 'III', 'IV', 'V'];
@@ -33,7 +32,9 @@ export default function EmpresasIndex({ empresas, busqueda }: { empresas: Pagina
             <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
                     <h1 className="text-2xl font-bold">Empresas</h1>
-                    <p className="mt-1 text-sm text-neutral-500">{empresas.total} empresas cliente</p>
+                    <p className="mt-1 text-sm text-neutral-500">
+                        {empresas.total} {empresas.total === 1 ? 'empresa cliente' : 'empresas cliente'}
+                    </p>
                 </div>
                 {milegado.usuario?.puedeGestionarEmpresas && (
                     <Link
@@ -76,9 +77,15 @@ export default function EmpresasIndex({ empresas, busqueda }: { empresas: Pagina
                         </thead>
                         <tbody className="divide-y divide-neutral-100">
                             {empresas.data.map((e) => (
-                                <tr key={e.id} className="hover:bg-neutral-50">
+                                <tr key={e.id} className="cursor-pointer hover:bg-neutral-50" onClick={() => router.visit(`/empresas/${e.id}`)}>
                                     <td className="px-4 py-3">
-                                        <p className="font-medium text-neutral-900">{e.razonSocial}</p>
+                                        <Link
+                                            href={`/empresas/${e.id}`}
+                                            onClick={(ev) => ev.stopPropagation()}
+                                            className="font-medium text-neutral-900 hover:text-legado-verde hover:underline"
+                                        >
+                                            {e.razonSocial}
+                                        </Link>
                                         <p className="text-xs text-neutral-500">NIT {e.nit}</p>
                                     </td>
                                     <td className="px-4 py-3 text-neutral-600">{e.ciudad ?? '—'}</td>

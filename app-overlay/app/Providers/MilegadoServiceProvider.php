@@ -35,5 +35,7 @@ class MilegadoServiceProvider extends ServiceProvider
         Gate::define('borrar', fn (Usuario $u) => $u->esAdministrador());
         // Crear empresas y habilitar módulos: solo el Administrador.
         Gate::define('gestionar-empresas', fn (Usuario $u) => $u->esAdministrador());
+        // Registrar y editar colaboradores: equipo de Mi legado y usuarios de empresa.
+        Gate::define('gestionar-colaboradores', fn (Usuario $u) => $u->esEquipoMilegado() || $u->tipo === Usuario::EMPRESA);
     }
 }

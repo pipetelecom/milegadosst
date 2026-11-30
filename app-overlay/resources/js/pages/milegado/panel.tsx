@@ -43,11 +43,11 @@ const fecha = (iso: string | null) =>
 
 function Tarjeta({ titulo, valor, icono: Icono, alerta = false }: { titulo: string; valor: number; icono: ComponentType<{ className?: string }>; alerta?: boolean }) {
     return (
-        <div className="rounded-2xl border border-neutral-200 p-5">
+        <div className="rounded-2xl border border-neutral-200 p-4 sm:p-5">
             <div className={`mb-3 inline-flex rounded-xl p-2.5 ${alerta && valor > 0 ? 'bg-red-50 text-red-600' : 'bg-legado-verde-claro text-legado-verde'}`}>
                 <Icono className="h-5 w-5" />
             </div>
-            <p className="text-3xl font-bold text-neutral-900">{valor}</p>
+            <p className="text-2xl font-bold text-neutral-900 sm:text-3xl">{valor}</p>
             <p className="mt-1 text-sm text-neutral-500">{titulo}</p>
         </div>
     );
@@ -63,7 +63,7 @@ export default function Panel({ resumen, empresas, alertas }: Props) {
                 </div>
             </div>
 
-            <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
                 <Tarjeta titulo="Empresas activas" valor={resumen.empresas} icono={Building2} />
                 <Tarjeta titulo="Empresas en estado crítico" valor={resumen.criticas} icono={ShieldAlert} alerta />
                 <Tarjeta titulo="Tickets de accidentes abiertos" valor={resumen.eventosAbiertos} icono={TriangleAlert} />
@@ -96,7 +96,9 @@ export default function Panel({ resumen, empresas, alertas }: Props) {
                                     {empresas.map((e) => (
                                         <tr key={e.id} className="hover:bg-neutral-50">
                                             <td className="px-4 py-3">
-                                                <p className="font-medium text-neutral-900">{e.razonSocial}</p>
+                                                <Link href={`/empresas/${e.id}`} className="font-medium text-neutral-900 hover:text-legado-verde hover:underline">
+                                                    {e.razonSocial}
+                                                </Link>
                                                 <p className="text-xs text-neutral-500">
                                                     {e.grupoEstandares} estándares · última evaluación {fecha(e.ultimaAutoevaluacion)}
                                                 </p>
