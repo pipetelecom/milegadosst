@@ -82,7 +82,8 @@ class Evento extends Model
 
     public function historial(): HasMany
     {
-        return $this->hasMany(EventoHistorial::class)->orderBy('created_at')->orderBy('id');
+        // Por id: refleja el orden real (la hora de la base y la de PHP pueden diferir en fracciones de segundo).
+        return $this->hasMany(EventoHistorial::class)->orderBy('id');
     }
 
     public function investigacion(): HasOne

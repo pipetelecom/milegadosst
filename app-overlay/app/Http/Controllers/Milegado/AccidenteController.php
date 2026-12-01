@@ -237,6 +237,10 @@ class AccidenteController extends Controller
             $datos['ocurrido_en'] = $ocurrido;
         }
         $datos['testigos'] = $this->testigos($datos['testigos'] ?? []);
+        // PostgreSQL (jsonb) reordena las claves: se comparan los testigos ya normalizados.
+        if ($this->testigos($evento->testigos ?? []) === $datos['testigos']) {
+            unset($datos['testigos']);
+        }
 
         $antes = $evento->only(array_keys($datos));
         $evento->fill($datos);
@@ -244,7 +248,7 @@ class AccidenteController extends Controller
         foreach ($evento->getDirty() as $campo => $valor) {
             $cambios[$campo] = $campo === 'ocurrido_en'
                 ? [$this->fechaHora($evento->getOriginal('ocurrido_en')), $this->fechaHora($evento->ocurrido_en)]
-                : ($campo === 'testigos' ? [count($antes['testigos'] ?? []).' testigos', count($valor ?? []).' testigos'] : [$antes[$campo] ?? null, $valor]);
+                : ($campo === 'testigos' ? [count($antes['testigos'] ?? []).' testigos', count($evento->testigos ?? []).' testigos'] : [$antes[$campo] ?? null, $valor]);
         }
 
         if ($cambios === []) {
@@ -450,11 +454,13 @@ class AccidenteController extends Controller
     /** @return list<array{nombre: string, documento: ?string, telefono: ?string, version: ?string}> */
     private function testigos(array $testigos): array
     {
+        $valor = fn ($v) => ($v === null || trim((string) $v) === '') ? null : trim((string) $v);
+
         return collect($testigos)->map(fn ($t) => [
-            'nombre' => trim($t['nombre']),
-            'documento' => $t['documento'] ?? null,
-            'telefono' => $t['telefono'] ?? null,
-            'version' => $t['version'] ?? null,
+            'nombre' => trim((string) ($t['nombre'] ?? '')),
+            'documento' => $valor($t['documento'] ?? null),
+            'telefono' => $valor($t['telefono'] ?? null),
+            'version' => $valor($t['version'] ?? null),
         ])->values()->all();
     }
 
