@@ -14,6 +14,9 @@ class Alerta extends Model
 
     public const UPDATED_AT = null;
 
+    /** Con zona horaria, para que PostgreSQL guarde la hora exacta. */
+    protected $dateFormat = 'Y-m-d H:i:sP';
+
     protected $guarded = ['id'];
 
     protected function casts(): array

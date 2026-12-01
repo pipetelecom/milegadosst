@@ -17,6 +17,7 @@ export type Compartido = {
     milegado: {
         usuario: UsuarioActual | null;
         alertasAbiertas: number;
+        accidentesAbiertos: number;
         flash: { exito: string | null; error: string | null };
         soporteWhatsapp: string;
     };

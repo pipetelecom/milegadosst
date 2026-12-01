@@ -6,6 +6,7 @@ use App\Models\AutoevaluacionItem;
 use App\Models\DocumentoVersion;
 use App\Models\Evento;
 use App\Models\Usuario;
+use Illuminate\Auth\Access\Response;
 use Illuminate\Auth\Middleware\Authenticate;
 use Illuminate\Auth\Middleware\RedirectIfAuthenticated;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -32,10 +33,20 @@ class MilegadoServiceProvider extends ServiceProvider
         Gate::define('equipo-milegado', fn (Usuario $u) => $u->esEquipoMilegado());
         Gate::define('administrar', fn (Usuario $u) => $u->esAdministrador());
         // Solo el Administrador borra; el Gestor edita pero nunca borra.
-        Gate::define('borrar', fn (Usuario $u) => $u->esAdministrador());
+        Gate::define('borrar', fn (Usuario $u) => $u->esAdministrador()
+            ? Response::allow()
+            : Response::deny('Solo la Administradora puede borrar.'));
         // Crear empresas y habilitar módulos: solo el Administrador.
         Gate::define('gestionar-empresas', fn (Usuario $u) => $u->esAdministrador());
         // Registrar y editar colaboradores: equipo de Mi legado y usuarios de empresa.
         Gate::define('gestionar-colaboradores', fn (Usuario $u) => $u->esEquipoMilegado() || $u->tipo === Usuario::EMPRESA);
+        // Accidentes: el equipo siempre; la empresa si tiene el módulo habilitado.
+        // Editar datos y registrar reportes: la empresa solo con "Puede editar".
+        Gate::define('ver-accidentes', fn (Usuario $u) => ($u->permisoModulo('accidentes')['habilitado'] ?? true)
+            ? Response::allow()
+            : Response::deny('Su empresa no tiene habilitado el módulo de accidentes.'));
+        Gate::define('editar-accidentes', fn (Usuario $u) => ($u->permisoModulo('accidentes')['edicion'] ?? true)
+            ? Response::allow()
+            : Response::deny('Solo Mi legado puede modificar este ticket. Escríbale si necesita un cambio.'));
     }
 }

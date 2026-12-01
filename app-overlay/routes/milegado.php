@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Controllers\Milegado\AccidenteController;
+use App\Http\Controllers\Milegado\AlertaController;
+use App\Http\Controllers\Milegado\ArchivoController;
 use App\Http\Controllers\Milegado\CiiuController;
 use App\Http\Controllers\Milegado\ColaboradorController;
 use App\Http\Controllers\Milegado\CuentaController;
@@ -66,6 +69,32 @@ Route::middleware(MilegadoContexto::class)->name('milegado.')->group(function ()
             Route::post('/colaboradores', [ColaboradorController::class, 'guardar'])->name('colaboradores.guardar');
             Route::get('/colaboradores/{colaborador}/editar', [ColaboradorController::class, 'editar'])->whereNumber('colaborador')->name('colaboradores.editar');
             Route::put('/colaboradores/{colaborador}', [ColaboradorController::class, 'actualizar'])->whereNumber('colaborador')->name('colaboradores.actualizar');
+
+            // Avisos de la campana
+            Route::get('/avisos', [AlertaController::class, 'index'])->name('avisos.index');
+            Route::patch('/avisos/{alerta}/visto', [AlertaController::class, 'visto'])->whereNumber('alerta')->name('avisos.visto');
+
+            // Accidentes e incidentes (la empresa, solo con el módulo habilitado)
+            Route::middleware('can:ver-accidentes')->group(function () {
+                Route::get('/accidentes', [AccidenteController::class, 'index'])->name('accidentes.index');
+                Route::get('/accidentes/registrar', [AccidenteController::class, 'crear'])->name('accidentes.crear');
+                Route::post('/accidentes', [AccidenteController::class, 'guardar'])->name('accidentes.guardar');
+                Route::get('/accidentes/{evento}', [AccidenteController::class, 'ver'])->whereNumber('evento')->name('accidentes.ver');
+                Route::post('/accidentes/{evento}/comentarios', [AccidenteController::class, 'comentar'])->whereNumber('evento')->name('accidentes.comentar');
+                Route::post('/accidentes/{evento}/archivos', [ArchivoController::class, 'subir'])->whereNumber('evento')->name('accidentes.archivos.subir');
+                Route::get('/archivos/{archivo}', [ArchivoController::class, 'descargar'])->whereNumber('archivo')->name('archivos.descargar');
+
+                Route::middleware('can:editar-accidentes')->group(function () {
+                    Route::put('/accidentes/{evento}', [AccidenteController::class, 'actualizar'])->whereNumber('evento')->name('accidentes.actualizar');
+                    Route::post('/accidentes/{evento}/reporte', [AccidenteController::class, 'reporte'])->whereNumber('evento')->name('accidentes.reporte');
+                    Route::post('/accidentes/{evento}/reporte-ministerio', [AccidenteController::class, 'reporteMinisterio'])->whereNumber('evento')->name('accidentes.ministerio');
+                });
+
+                Route::middleware('can:borrar')->group(function () {
+                    Route::delete('/accidentes/{evento}', [AccidenteController::class, 'borrar'])->whereNumber('evento')->name('accidentes.borrar');
+                    Route::delete('/archivos/{archivo}', [ArchivoController::class, 'borrar'])->whereNumber('archivo')->name('archivos.borrar');
+                });
+            });
         });
     });
 });

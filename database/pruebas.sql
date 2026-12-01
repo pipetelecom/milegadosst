@@ -88,13 +88,41 @@ SELECT pg_temp.comprobar((SELECT vence_reporte_mintrabajo IS NULL FROM eventos W
 -- Flujo del ticket
 SET app.usuario_id = '2';
 SELECT pg_temp.debe_fallar($$UPDATE eventos SET estado = 'en_investigacion' WHERE id = 1$$, 'No se puede saltar estados');
+SELECT pg_temp.comprobar((SELECT count(*) = 1 FROM alertas WHERE tipo = 'reporte_arl_eps' AND nivel = 'alta' AND referencia_id = 1
+                                 AND resuelta_en IS NULL AND vence_en = '2026-12-10'),
+                         'Al crear un accidente se crea el aviso de reportar a ARL y EPS');
+SELECT pg_temp.comprobar((SELECT count(*) = 1 FROM alertas a JOIN eventos e ON e.id = a.referencia_id
+                          WHERE a.tipo = 'nuevo_incidente' AND a.nivel = 'media' AND e.tipo = 'incidente'),
+                         'Al crear un incidente se crea un aviso de nivel medio');
 SELECT pg_temp.debe_fallar($$UPDATE eventos SET estado = 'reportado_arl_eps', reportado_arl_en = now(), reportado_eps_en = now() WHERE id = 1$$,
-                           'No avanza a "reportado ARL/EPS" sin FURAT adjunto');
+                           'No avanza a "reportado ARL/EPS" sin radicado ARL');
+SELECT pg_temp.debe_fallar($$UPDATE eventos SET estado = 'reportado_arl_eps', reportado_arl_en = now(), furat_numero = '2026-889123' WHERE id = 1$$,
+                           'No avanza a "reportado ARL/EPS" sin fecha de reporte a la EPS');
+UPDATE eventos SET estado = 'reportado_arl_eps', reportado_arl_en = now(), furat_numero = '2026-889123', reportado_eps_en = now() WHERE id = 1;
+SELECT pg_temp.comprobar((SELECT estado = 'reportado_arl_eps' FROM eventos WHERE id = 1),
+                         'Con radicado ARL y fechas (sin archivo), avanza a "reportado ARL/EPS"');
+SELECT pg_temp.comprobar((SELECT resuelta_en IS NOT NULL AND resuelta_por = 2 FROM alertas WHERE tipo = 'reporte_arl_eps' AND referencia_id = 1),
+                         'Al registrar el reporte, el aviso de ARL/EPS queda resuelto por quien lo registró');
 
-INSERT INTO archivos (empresa_id, adjuntable_type, adjuntable_id, categoria, ruta, nombre_original, mime, tamano_bytes, hash_sha256, subido_por)
-VALUES (1, 'evento', 1, 'furat', 'empresas/1/eventos/1/furat.pdf', 'furat.pdf', 'application/pdf', 1200, repeat('a', 64), 2);
-UPDATE eventos SET estado = 'reportado_arl_eps', reportado_arl_en = now(), reportado_eps_en = now() WHERE id = 1;
-SELECT pg_temp.comprobar((SELECT estado = 'reportado_arl_eps' FROM eventos WHERE id = 1), 'Con FURAT y fechas, avanza a "reportado ARL/EPS"');
+-- Incidentes: no pasan por la ARL; no cambian de clase
+SELECT pg_temp.debe_fallar($$UPDATE eventos SET estado = 'reportado_arl_eps', reportado_arl_en = now(), furat_numero = 'x', reportado_eps_en = now()
+                             WHERE consecutivo = 'IN-2026-001'$$, 'Un incidente no se reporta a la ARL');
+SELECT pg_temp.debe_fallar($$UPDATE eventos SET tipo = 'accidente_leve' WHERE consecutivo = 'IN-2026-001'$$,
+                           'Un incidente no se puede convertir en accidente');
+SELECT pg_temp.debe_fallar($$UPDATE eventos SET tipo = 'incidente' WHERE id = 3$$,
+                           'Un accidente no se puede convertir en incidente');
+UPDATE eventos SET estado = 'en_investigacion' WHERE consecutivo = 'IN-2026-001';
+SELECT pg_temp.comprobar((SELECT estado = 'en_investigacion' FROM eventos WHERE consecutivo = 'IN-2026-001'),
+                         'Un incidente pasa de reportado a investigación directamente');
+
+-- Cambio de leve a grave: plazo de Ministerio y alerta crítica
+UPDATE eventos SET tipo = 'accidente_grave' WHERE id = 3;
+SELECT pg_temp.comprobar((SELECT vence_reporte_mintrabajo IS NOT NULL FROM eventos WHERE id = 3)
+                         AND (SELECT count(*) = 1 FROM alertas WHERE tipo = 'reporte_mintrabajo' AND nivel = 'critica' AND referencia_id = 3),
+                         'Leve → grave: se calcula el plazo de Ministerio y se crea la alerta crítica');
+UPDATE eventos SET reportado_mintrabajo_en = now() WHERE id = 3;
+SELECT pg_temp.comprobar((SELECT resuelta_en IS NOT NULL FROM alertas WHERE tipo = 'reporte_mintrabajo' AND referencia_id = 3),
+                         'Al registrar el reporte al Ministerio, la alerta crítica se resuelve');
 
 SELECT pg_temp.debe_fallar($$UPDATE eventos SET estado = 'en_investigacion' WHERE id = 1$$,
                            'Accidente grave no pasa a investigación sin reporte a MinTrabajo');
@@ -126,6 +154,25 @@ SELECT pg_temp.comprobar((SELECT bool_and(usuario_id = 2) FROM evento_historial 
                          'El historial guarda quién hizo cada cambio');
 SELECT pg_temp.debe_fallar($$UPDATE evento_historial SET accion = 'otro' WHERE evento_id = 1$$, 'El historial no se puede editar');
 SELECT pg_temp.debe_fallar($$DELETE FROM evento_historial WHERE evento_id = 1$$, 'El historial no se puede borrar');
+
+-- Revisión final: grave → leve resuelve la alerta del Ministerio; editar la fecha mueve los avisos
+INSERT INTO eventos (empresa_id, tipo, trabajador_id, ocurrido_en, lugar, descripcion, creado_por)
+VALUES (2, 'accidente_grave', 2, '2026-12-14 09:00-05', 'Planta', 'Caída', 1);
+UPDATE eventos SET tipo = 'accidente_leve' WHERE empresa_id = 2 AND tipo = 'accidente_grave';
+SELECT pg_temp.comprobar((SELECT count(*) = 0 FROM alertas a JOIN eventos e ON e.id = a.referencia_id
+                          WHERE e.empresa_id = 2 AND a.tipo = 'reporte_mintrabajo' AND a.resuelta_en IS NULL),
+                         'Grave → leve: la alerta del Ministerio queda resuelta');
+UPDATE eventos SET tipo = 'accidente_grave' WHERE empresa_id = 2 AND ocurrido_en = '2026-12-14 09:00-05';
+SELECT pg_temp.comprobar((SELECT count(*) = 1 FROM alertas a JOIN eventos e ON e.id = a.referencia_id
+                          WHERE e.empresa_id = 2 AND a.tipo = 'reporte_mintrabajo' AND a.resuelta_en IS NULL),
+                         'Leve → grave otra vez: una sola alerta del Ministerio abierta');
+UPDATE eventos SET ocurrido_en = '2026-12-16 09:00-05' WHERE empresa_id = 2 AND ocurrido_en = '2026-12-14 09:00-05';
+SELECT pg_temp.comprobar((SELECT bool_and(a.vence_en = CASE a.tipo WHEN 'reporte_arl_eps' THEN e.vence_reporte_arl_eps
+                                                                 ELSE e.vence_reporte_mintrabajo END)
+                                 AND count(*) = 2 AND min(a.vence_en) = '2026-12-18'
+                          FROM alertas a JOIN eventos e ON e.id = a.referencia_id
+                          WHERE e.empresa_id = 2 AND e.tipo = 'accidente_grave' AND a.resuelta_en IS NULL),
+                         'Al corregir la fecha del evento, los avisos abiertos toman los nuevos vencimientos');
 
 -- Documentos y versiones
 INSERT INTO documentos (empresa_id, modulo_id, codigo, titulo, tipo, ciclo_phva, creado_por)
@@ -202,7 +249,7 @@ SELECT pg_temp.comprobar((SELECT puntaje_total = 75 AND valoracion = 'moderadame
 
 -- Tablero
 SELECT pg_temp.comprobar((SELECT count(*) = 2 FROM v_cumplimiento_empresas), 'La vista del tablero lista las 2 empresas');
-SELECT pg_temp.comprobar((SELECT alertas_abiertas = 2 AND eventos_abiertos = 4 AND puntaje_total = 96 FROM v_cumplimiento_empresas WHERE empresa_id = 1),
+SELECT pg_temp.comprobar((SELECT alertas_abiertas = 3 AND eventos_abiertos = 4 AND puntaje_total = 96 FROM v_cumplimiento_empresas WHERE empresa_id = 1),
                          'El tablero muestra puntaje, alertas y tickets abiertos de la empresa');
 
 -- Firmas inmutables

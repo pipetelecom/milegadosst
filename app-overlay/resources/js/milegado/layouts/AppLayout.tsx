@@ -1,6 +1,5 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import {
-    Bell,
     Building2,
     ChevronDown,
     ClipboardCheck,
@@ -17,6 +16,7 @@ import {
     X,
 } from 'lucide-react';
 import { type ComponentType, type ReactNode, useEffect, useState } from 'react';
+import CampanaAvisos from '../components/CampanaAvisos';
 import Logo from '../components/Logo';
 import type { Compartido, TipoUsuario } from '../types';
 
@@ -28,6 +28,8 @@ type ItemMenu = {
     /** Se muestra a la empresa solo si tiene habilitado alguno de estos módulos. */
     modulos?: string[];
     proximamente?: boolean;
+    /** Contador a la derecha (clave del dato compartido). */
+    contador?: 'accidentesAbiertos';
 };
 
 type GrupoMenu = { titulo: string; items: ItemMenu[] };
@@ -56,7 +58,7 @@ const MENU: GrupoMenu[] = [
             { titulo: 'Estándares mínimos', href: '#', icono: ClipboardCheck, modulos: ['diagnostico'], proximamente: true },
             { titulo: 'Documentos', href: '#', icono: FileText, modulos: ['diseno', 'procedimientos', 'otros'], proximamente: true },
             { titulo: 'Plan de trabajo', href: '#', icono: ListChecks, modulos: ['implementacion', 'seguimiento'], proximamente: true },
-            { titulo: 'Accidentes', href: '#', icono: TriangleAlert, modulos: ['accidentes'], proximamente: true },
+            { titulo: 'Accidentes', href: '/accidentes', icono: TriangleAlert, tipos: GESTIONAN_COLABORADORES, modulos: ['accidentes'], contador: 'accidentesAbiertos' },
             { titulo: 'Capacitaciones', href: '#', icono: GraduationCap, modulos: ['capacitaciones'], proximamente: true },
         ],
     },
@@ -131,6 +133,11 @@ export default function AppLayout({ titulo, children }: { titulo: string; childr
                                 <>
                                     <Icono className="h-5 w-5 shrink-0" />
                                     {(menuAbierto || menuMovil) && <span className="flex-1 truncate">{item.titulo}</span>}
+                                    {(menuAbierto || menuMovil) && item.contador && milegado[item.contador] > 0 && (
+                                        <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-semibold text-neutral-600">
+                                            {milegado[item.contador]}
+                                        </span>
+                                    )}
                                     {(menuAbierto || menuMovil) && item.proximamente && (
                                         <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-[10px] text-neutral-500">Pronto</span>
                                     )}
@@ -181,19 +188,7 @@ export default function AppLayout({ titulo, children }: { titulo: string; childr
                         <Logo />
                     </Link>
                     <div className="flex-1" />
-                    <button
-                        type="button"
-                        className="relative rounded-lg p-2 text-neutral-600 hover:bg-neutral-100"
-                        aria-label={`Avisos y pendientes (${milegado.alertasAbiertas})`}
-                        onClick={() => usuario && ['administrador', 'gestor'].includes(usuario.tipo) && router.visit('/panel')}
-                    >
-                        <Bell className="h-5 w-5" />
-                        {milegado.alertasAbiertas > 0 && (
-                            <span className="absolute -top-0.5 -right-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[11px] font-semibold text-white">
-                                {milegado.alertasAbiertas > 99 ? '99+' : milegado.alertasAbiertas}
-                            </span>
-                        )}
-                    </button>
+                    <CampanaAvisos total={milegado.alertasAbiertas} />
                     {usuario && (
                         <div className="relative">
                             <button

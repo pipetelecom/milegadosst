@@ -170,5 +170,9 @@ return [
         'fecha_ingreso' => 'fecha de ingreso',
         'fecha_retiro' => 'fecha de retiro',
         'empresa_id' => 'empresa',
+        'trabajador_id' => 'colaborador',
+        'descripcion' => 'descripción',
+        'furat_numero' => 'radicado de la ARL',
+        'motivo' => 'motivo',
     ],
 ];

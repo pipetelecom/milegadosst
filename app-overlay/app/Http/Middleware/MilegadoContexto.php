@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\Alerta;
+use App\Models\Evento;
 use App\Models\Usuario;
 use Closure;
 use Illuminate\Http\Request;
@@ -38,7 +39,10 @@ class MilegadoContexto
                 // Módulos que ve la empresa del usuario (el equipo de Mi legado ve todos: null).
                 'modulos' => $usuario->esEquipoMilegado() ? null : $this->modulosDe($usuario),
             ] : null,
-            'alertasAbiertas' => $usuario instanceof Usuario ? Alerta::abiertas()->count() : 0,
+            'alertasAbiertas' => $usuario instanceof Usuario ? $this->alertasAbiertas($usuario) : 0,
+            'accidentesAbiertos' => $usuario instanceof Usuario && $usuario->can('ver-accidentes')
+                ? Evento::where('estado', '<>', 'cerrado')->count()
+                : 0,
             'flash' => [
                 'exito' => $request->session()->get('exito'),
                 'error' => $request->session()->get('error'),
@@ -47,6 +51,14 @@ class MilegadoContexto
         ]);
 
         return $next($request);
+    }
+
+    /** Avisos abiertos visibles: sin los de accidentes si la empresa no tiene ese módulo. */
+    private function alertasAbiertas(Usuario $usuario): int
+    {
+        return Alerta::abiertas()
+            ->when(! $usuario->can('ver-accidentes'), fn ($q) => $q->where(fn ($w) => $w->whereNull('referencia_type')->orWhere('referencia_type', '<>', 'evento')))
+            ->count();
     }
 
     /** @return list<string> */
