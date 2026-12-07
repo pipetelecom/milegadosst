@@ -42,6 +42,13 @@ class MilegadoServiceProvider extends ServiceProvider
         Gate::define('gestionar-colaboradores', fn (Usuario $u) => $u->esEquipoMilegado() || $u->tipo === Usuario::EMPRESA);
         // Accidentes: el equipo siempre; la empresa si tiene el módulo habilitado.
         // Editar datos y registrar reportes: la empresa solo con "Puede editar".
+        // Evaluación inicial (módulo "diagnostico"): la empresa ve las finalizadas; solo el equipo las hace.
+        Gate::define('ver-evaluaciones', fn (Usuario $u) => ($u->permisoModulo('diagnostico')['habilitado'] ?? true)
+            ? Response::allow()
+            : Response::deny('Su empresa no tiene habilitado el módulo de evaluación inicial.'));
+        Gate::define('gestionar-evaluaciones', fn (Usuario $u) => $u->esEquipoMilegado()
+            ? Response::allow()
+            : Response::deny('Solo Mi legado realiza la evaluación inicial.'));
         Gate::define('ver-accidentes', fn (Usuario $u) => ($u->permisoModulo('accidentes')['habilitado'] ?? true)
             ? Response::allow()
             : Response::deny('Su empresa no tiene habilitado el módulo de accidentes.'));

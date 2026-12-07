@@ -229,6 +229,9 @@ SELECT pg_temp.comprobar((SELECT puntaje_total = 96 FROM autoevaluaciones WHERE 
 SELECT pg_temp.debe_fallar($$UPDATE autoevaluacion_items SET calificacion = 'no_aplica', justificacion_no_aplica = NULL
                              WHERE autoevaluacion_id = 1 AND estandar_id = 1$$, '"No aplica" sin justificación se rechaza');
 
+-- Desde la evaluación inicial (2026-12-07), un "No cumple" necesita actividades del plan de acción.
+UPDATE autoevaluacion_items SET plan_actividades = 'Actualizar el plan de emergencias'
+WHERE autoevaluacion_id = 1 AND calificacion = 'no_cumple';
 UPDATE autoevaluaciones SET estado = 'finalizada' WHERE id = 1;
 SELECT pg_temp.debe_fallar($$UPDATE autoevaluacion_items SET calificacion = 'cumple' WHERE autoevaluacion_id = 1$$,
                            'Una autoevaluación finalizada no se puede modificar');

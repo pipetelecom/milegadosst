@@ -55,7 +55,7 @@ const MENU: GrupoMenu[] = [
     {
         titulo: 'SG-SST',
         items: [
-            { titulo: 'Estándares mínimos', href: '#', icono: ClipboardCheck, modulos: ['diagnostico'], proximamente: true },
+            { titulo: 'Evaluación inicial', href: '/evaluaciones', icono: ClipboardCheck, tipos: GESTIONAN_COLABORADORES, modulos: ['diagnostico'] },
             { titulo: 'Documentos', href: '#', icono: FileText, modulos: ['diseno', 'procedimientos', 'otros'], proximamente: true },
             { titulo: 'Plan de trabajo', href: '#', icono: ListChecks, modulos: ['implementacion', 'seguimiento'], proximamente: true },
             { titulo: 'Accidentes', href: '/accidentes', icono: TriangleAlert, tipos: GESTIONAN_COLABORADORES, modulos: ['accidentes'], contador: 'accidentesAbiertos' },

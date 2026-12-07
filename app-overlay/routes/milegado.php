@@ -7,6 +7,7 @@ use App\Http\Controllers\Milegado\CiiuController;
 use App\Http\Controllers\Milegado\ColaboradorController;
 use App\Http\Controllers\Milegado\CuentaController;
 use App\Http\Controllers\Milegado\EmpresaController;
+use App\Http\Controllers\Milegado\EvaluacionController;
 use App\Http\Controllers\Milegado\IngresoController;
 use App\Http\Controllers\Milegado\InicioController;
 use App\Http\Controllers\Milegado\PanelController;
@@ -73,6 +74,21 @@ Route::middleware(MilegadoContexto::class)->name('milegado.')->group(function ()
             // Avisos de la campana
             Route::get('/avisos', [AlertaController::class, 'index'])->name('avisos.index');
             Route::patch('/avisos/{alerta}/visto', [AlertaController::class, 'visto'])->whereNumber('alerta')->name('avisos.visto');
+
+            // Evaluación inicial de Estándares Mínimos (la empresa ve solo las finalizadas)
+            Route::middleware('can:ver-evaluaciones')->group(function () {
+                Route::get('/evaluaciones', [EvaluacionController::class, 'index'])->name('evaluaciones.index');
+                Route::middleware('can:gestionar-evaluaciones')->group(function () {
+                    Route::get('/evaluaciones/nueva', [EvaluacionController::class, 'nueva'])->name('evaluaciones.nueva');
+                    Route::post('/evaluaciones', [EvaluacionController::class, 'guardar'])->name('evaluaciones.guardar');
+                    Route::put('/evaluaciones/{autoevaluacion}/datos', [EvaluacionController::class, 'actualizarDatos'])->whereNumber('autoevaluacion')->name('evaluaciones.datos');
+                    Route::put('/evaluaciones/{autoevaluacion}/items/{item}', [EvaluacionController::class, 'calificar'])->whereNumber(['autoevaluacion', 'item'])->name('evaluaciones.calificar');
+                    Route::post('/evaluaciones/{autoevaluacion}/finalizar', [EvaluacionController::class, 'finalizar'])->whereNumber('autoevaluacion')->name('evaluaciones.finalizar');
+                    Route::delete('/evaluaciones/{autoevaluacion}', [EvaluacionController::class, 'borrar'])->whereNumber('autoevaluacion')->middleware('can:borrar')->name('evaluaciones.borrar');
+                });
+                Route::get('/evaluaciones/{autoevaluacion}', [EvaluacionController::class, 'ver'])->whereNumber('autoevaluacion')->name('evaluaciones.ver');
+                Route::get('/evaluaciones/{autoevaluacion}/informe', [EvaluacionController::class, 'informe'])->whereNumber('autoevaluacion')->name('evaluaciones.informe');
+            });
 
             // Accidentes e incidentes (la empresa, solo con el módulo habilitado)
             Route::middleware('can:ver-accidentes')->group(function () {
